@@ -25,8 +25,8 @@
         <body name="platforma" pos="0.1 0.515 0.015">
         <geom type="box" size="0.44 0.66 0.015" rgba="0.3 0.3 0.3 1" condim="3" euler="0 0 54.98"/>
         </body>
-        <body name="kostka_czerwona" pos="0.5 0.515 0.055">
-        <joint type="free"/>
+        <body name="kostka_czerwona" pos="0 0.5 0.055">
+        <freejoint name="kostka_joint"/>
         <geom type="box" size="0.02 0.02 0.02" rgba="1 0 0 1" mass="0.05" condim="4" friction="2.5 0.01 0.001" solimp="0.99 0.99 0.001" solref="0.01 1"/>
         </body>
         <body name="podstawa">
@@ -105,6 +105,6 @@
     <position name="ramie2" joint="joint_3" kp="1000" kv="10" ctrlrange="-2.26 2.26" ctrllimited="true"/>
     <position name="nadgarstek" joint="joint_4" kp="100" ctrlrange="-3.14 3.14" ctrllimited="true"/>
     <position name="chwytak" joint="joint_5" kp="100" ctrlrange="-1.57 1.57" ctrllimited="true"/>
-    <position name="palce" joint="joint_p1" kp="100" kv="10" forcerange="-500 500" ctrlrange="0.01 1.43" ctrllimited="true"/>
+    <!-- <position name="palce" joint="joint_p1" kp="100" kv="10" forcerange="-500 500" ctrlrange="0.01 1.43" ctrllimited="true"/> -->
 </actuator>
 </mujoco>
