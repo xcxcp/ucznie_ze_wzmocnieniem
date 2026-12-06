@@ -15,7 +15,7 @@
 	<mesh name="ramie2" file="ramie2.stl" scale="0.001 0.001 0.001"/>
 	<mesh name="nadgarstek" file="nadgarstek.stl" scale="0.001 0.001 0.001"/>
 	<mesh name="chwytak" file="chwytak.stl" scale="0.001 0.001 0.001"/>
-	<mesh name="palec1" file="palec1.stl" scale="0.001 0.001 0.001"/>
+	<mesh name="palec1" file="palec1.stl" scale="0.001 0.001 0.001" />
 	<mesh name="palec2" file="palec2.stl" scale="0.001 0.001 0.001"/>
 	<mesh name="palec3" file="palec3.stl" scale="0.001 0.001 0.001"/>
     </asset>
@@ -57,15 +57,15 @@
                             <joint name="joint_5" pos="0.018897 0.970525 0.486036" axis="1 0 0" limited="true" range="-1.57 1.57" damping="2.0"/>
                                 <geom mesh="chwytak"/>
                                 <body name="palec1">
-                                    <joint name="joint_p1" pos="-0.019392 1.043275 0.49101" axis="0 0 1" limited="true" range="0.01 1.43"/>
+                                    <!-- <joint name="joint_p1" pos="-0.019392 1.043275 0.49101" axis="0 0 1" limited="true" range="0.01 1.43"/> -->
                                     <geom mesh="palec1" condim="4" friction="2.5 0.01 0.001" solimp="0.99 0.99 0.001" solref="0.01 1"/>
                                 </body>
                                 <body name="palec2">
-                                    <joint name="joint_p2" pos="0.005647 1.043275 0.466954" axis="-0.866025 0 -0.5" limited="true" range="0.01 1.43"/>
+                                    <!-- <joint name="joint_p2" pos="0.005647 1.043275 0.466954" axis="-0.866025 0 -0.5" limited="true" range="0.01 1.43"/> -->
                                     <geom mesh="palec2" condim="4" friction="2.5 0.01 0.001" solimp="0.99 0.99 0.001" solref="0.01 1"/>
                                 </body>
                                 <body name="palec3">
-                                    <joint name="joint_p3" pos="0.013961 1.043275 0.500666" axis="0.866025 0 -0.5" limited="true" range="0.01 1.43"/>
+                                    <!-- <joint name="joint_p3" pos="0.013961 1.043275 0.500666" axis="0.866025 0 -0.5" limited="true" range="0.01 1.43"/> -->
                                     <geom mesh="palec3" condim="4" friction="2.5 0.01 0.001" solimp="0.99 0.99 0.001" solref="0.01 1"/>
                                 </body>
                             </body>
@@ -81,10 +81,12 @@
         site2="arm_mount"
         solref="0.005 1"
         solimp="0.99 0.99 0.001"/>
+    <!--
     <joint name="synchronizacja_palca2" joint1="joint_p1"
            joint2="joint_p2" polycoef="0 1 0 0 0" solimp="0.999 0.999 0.001" solref="0.001 1"/>
     <joint name="synchronizacja_palca3" joint1="joint_p1"
            joint2="joint_p3" polycoef="0 1 0 0 0" solimp="0.999 0.999 0.001" solref="0.001 1"/>
+    -->
 </equality>
 <contact>
     <exclude body1="podstawa" body2="cylinder"/>
