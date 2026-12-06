@@ -6,7 +6,7 @@ import RobotEnv as re
 from pathlib import Path
 
 SKRYPT_DIR = Path(__file__).resolve().parent
-modelPath = SKRYPT_DIR / "model" / "ramie.xml"
+modelPath = SKRYPT_DIR / ".." / "model" / "ramie.xml"
 class SuccessCallback(BaseCallback):
 
     def __init__(self, verbose=0):
@@ -64,9 +64,11 @@ model = SAC(
     batch_size=64,
     gamma=0.95,
     verbose=1,
-    ent_coef=0.01,
     tensorboard_log="./logs/"
 )
-
-model.learn(total_timesteps=100_000, callback=callback)
-model.save("prototype_v02")
+try:
+    model.learn(total_timesteps=1_600_000, callback=callback)
+except KeyboardInterrupt:
+    print("Learning stopped manually, saving model")
+finally:
+    model.save("../model_v02")

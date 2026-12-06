@@ -7,7 +7,7 @@ import mujoco.viewer
 import numpy as np
 
 SKRYPT_DIR = Path(__file__).resolve().parent
-modelPath = SKRYPT_DIR / "model" / "ramie.xml"
+modelPath = SKRYPT_DIR / ".." / "model" / "ramie.xml"
 
 class RobotEnv(gym.Env):
 
@@ -76,12 +76,12 @@ class RobotEnv(gym.Env):
         ]
 
         self.success_counter = 0
-        self.required_success_steps = 5
+        self.required_success_steps = 20
 
     def _get_obs(self):
         positionObject = self.get_object_position("kostka_czerwona")
         positionArmCenter = self.get_object_position("chwytak")
-        positionObject[2] += 0.2
+        positionObject[2] += 0.15
         positionRelative = positionObject - positionArmCenter
         #print(f"rela: {positionRelative}")
         return np.concatenate([
@@ -140,20 +140,27 @@ class RobotEnv(gym.Env):
 
         positionObject = self.get_object_position("kostka_czerwona")
         positionArm = self.get_object_position("chwytak")
-        distance = math.sqrt((positionObject[0]-positionArm[0])**2+(positionObject[1]-positionArm[1])**2+(positionObject[2]+0.2-positionArm[2])**2)
-        #print(f"dist: {distance}")
-        control_cost = 0.01 * np.sum(
+        distance = math.sqrt((positionObject[0]-positionArm[0])**2+(positionObject[1]-positionArm[1])**2+(positionObject[2]+0.15-positionArm[2])**2)
+
+        control_cost = 0.05 * np.sum(
             np.square(action)
         )
 
         reward = -distance - control_cost
 
         collision = self.check_collision_between("chwytak", "platforma")
-        if not collision: collision = self.check_collision_between("nadgarstek", "platforma")
+        if not collision: collision = self.check_collision_between("palec1", "platforma")
+        if not collision: collision = self.check_collision_between("palec2", "platforma")
+        if not collision: collision = self.check_collision_between("palec3", "platforma")
         if not collision: collision = self.check_collision_between("ramie2", "platforma")
+        if not collision: collision = self.check_collision_between("nadgarstek", "platforma")
+        if not collision: collision = self.check_collision_between("palec1", "kostka")
+        if not collision: collision = self.check_collision_between("palec2", "kostka")
+        if not collision: collision = self.check_collision_between("palec3", "kostka")
+        if not collision: collision = self.check_collision_between("chwytak", "kostka")
 
         if collision:
-            reward -= 50.0
+            reward -= 75.0
 
         # Kontrola poprawności symulacji
         terminated = not np.all(np.isfinite(obs))
@@ -163,11 +170,17 @@ class RobotEnv(gym.Env):
             self.steps >= self.max_episode_steps
         )
 
+        rotation = self.get_object_rotation("chwytak")
+        z_axis = rotation[:, 2]
+        angle = np.arccos(
+            np.clip(np.dot(z_axis, [0, 0, 1]), -1.0, 1.0)
+        )
+
         success = False
 
         if positionObject[0]-0.05 < positionArm[0] < positionObject[0]+0.05 and \
             positionObject[1]-0.05 < positionArm[1] < positionObject[1]+0.05 and \
-                positionObject[2] < positionArm[2] < positionObject[2]+0.3:
+                positionObject[2]+0.05 < positionArm[2] < positionObject[2]+0.2 and 1.37 < angle < 1.77:
             self.success_counter += 1
             reward += 10.0
         else:
@@ -200,6 +213,15 @@ class RobotEnv(gym.Env):
         )
 
         return self.data.geom_xpos[body_id].copy()
+
+    def get_object_rotation(self, name):
+        body_id = mujoco.mj_name2id(
+            self.model,
+            mujoco.mjtObj.mjOBJ_BODY,
+            name
+        )
+
+        return self.data.xmat[body_id].reshape(3, 3)
 
     def render(self):
         if self.render_mode == "human":

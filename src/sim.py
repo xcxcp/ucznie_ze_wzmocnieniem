@@ -12,7 +12,7 @@ env = re.RobotEnv(
     render_mode="human"
 )
 
-model = SAC.load("prototype_v02")
+model = SAC.load("../model_v01")
 
 obs, info = env.reset()
 
