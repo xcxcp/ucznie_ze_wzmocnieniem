@@ -141,12 +141,17 @@ class RobotEnv(gym.Env):
         positionObject = self.get_object_position("kostka_czerwona")
         positionArm = self.get_object_position("chwytak")
         distance = math.sqrt((positionObject[0]-positionArm[0])**2+(positionObject[1]-positionArm[1])**2+(positionObject[2]+0.15-positionArm[2])**2)
+        rotation = self.get_object_rotation("chwytak")
+        z_axis = rotation[:, 2]
+        angle = np.arccos(
+            np.clip(np.dot(z_axis, [0, 0, 1]), -1.0, 1.0)
+        )
 
         control_cost = 0.05 * np.sum(
             np.square(action)
         )
 
-        reward = -distance - control_cost
+        reward = -distance - control_cost - max(0, 1.37 - angle, angle - 1.77)
 
         collision = self.check_collision_between("chwytak", "platforma")
         if not collision: collision = self.check_collision_between("palec1", "platforma")
@@ -168,12 +173,6 @@ class RobotEnv(gym.Env):
 
         truncated = (
             self.steps >= self.max_episode_steps
-        )
-
-        rotation = self.get_object_rotation("chwytak")
-        z_axis = rotation[:, 2]
-        angle = np.arccos(
-            np.clip(np.dot(z_axis, [0, 0, 1]), -1.0, 1.0)
         )
 
         success = False
@@ -223,6 +222,8 @@ class RobotEnv(gym.Env):
 
         return self.data.xmat[body_id].reshape(3, 3)
 
+    def get_joint_position(self, name):
+        return self.data.joint(name).xanchor.copy()
     def render(self):
         if self.render_mode == "human":
             if self.viewer is None:

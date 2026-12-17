@@ -62,9 +62,9 @@ Jego zadaniem jest wybieranie kolejnych ruchów prowadzących do znalezienia si�
     \item człony ramienia i jego przeguby,
     \item siłownik liniowy,
     \item nadgarstek z niezależnymi osiami obrotu,
-    \item chwytak wyposażony w trzy zsynchronizowane palce,
-    \item sorotowane obiekty,
-    \item plansza.
+    \item chwytak wyposażony w palce,
+    \item sorotowany obiekt - kostkę,
+    \item planszę.
 \end{itemize}
 Agent i środowisko współpracują w następującej pętli:
 \begin{enumerate}
@@ -78,7 +78,7 @@ Agent i środowisko współpracują w następującej pętli:
 
 \subsection{Stan lub obserwacja}
 
-Agent ma dostęp do informacji o kątach obrotu podstawy, przegubów ramienia i nadgarstk, wysunięciu siłownika liniowego oraz położeniu obiektów.
+Agent ma dostęp do informacji o kątach obrotu podstawy, przegubów ramienia i nadgarstka, wysunięciu siłownika liniowego, ich prędkości oraz różnicy w położeniu chwytaka i kostki.
 Nie ma natomiast informacji bezpośredniej o położeniu poszczególnych części robota ani gdzie doszło do kolizcji.
 
 \begin{center}
@@ -92,7 +92,13 @@ $a_l$ & Wysunięcie siłownika liniowego \\
 $a_e$ & Kąt zgięcia łokcia\\
 $a_n$ & Kąt obrotu nadgarskta wokół własnej osi\\
 $a_c$ & Kąt obrotu chwytaka względem nadgastak\\
-$x_i$, $y_i$, $z_i$ & Połóżenie obiektu\\
+$v_b$ & Prędkość kątowa ramienia \\
+$v_r$ & Prędkość kątow ramienia względem podstawy \\
+$v_l$ & Prędkość siłownika liniowego \\
+$v_e$ & Prędkość kątowa łokcia\\
+$v_n$ & Prędkość kątowa nadgarskta wokół własnej osi\\
+$v_c$ & Prędkość kątowa chwytaka względem nadgastak\\
+$x_i$, $y_i$, $z_i$ & Różnica w położeniu między obiektem a chwytakiem\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -123,20 +129,21 @@ $a_l$ & Wysunięcie siłownika liniowego\\
 \subsection{Funkcja nagrody}
 
 Funkcja nagrody określa, które zachowania agenta są pożądane. 
-Jej zadaniem jest zachęcanie do poprawnego ustawienia chwytaka, a jednocześnie ograniczanie niepotrzebnych ruchów i niebezpiecznych zachowań.
+Jej zadaniem jest zachęcanie do poprawnego ustawienia chwytaka, a jednocześnie ograniczanie niepotrzebnych ruchów.
 
 \begin{equation}
-    r_t = w_u R_{\text{ustawienie}} + w_p(d_{t-1}-d_t) + w_k P_{\text{kolizcja}} + w_n P_{\text{niedozwolony ruch}} + w_t
+    r_t = w_u R_{\text{ustawienie}} + w_{uc} R_{\text{ustawienie chwilowe}} - d_t - max(0, 1.37 - \theta, \theta - 1.77) + w_k R_{\text{kolizcja}} + w_t
 \end{equation}
 
 Gdzie:
 \begin{itemize}
+    \item $R_{\text{ustawienie}}$ - nagroda za poprawne utrzymanie pozycji chwytaka
+    \item $R_{\text{ustawienie chwilowe}}$ - nagroda za poprawne ustawienie chywtaka
     \item $d_t$ - odległość chwytaka od aktualnego celu
-    \item $R_{\text{ustawienie}}$ - nagroda za poprawne ustawienie chywtaka
-    \item $P_{\text{kolizcja}}$ - kara za kolizje
-    \item $P_{\text{niedozwolony ruch}}$ - kara za niedozwolony ruch
+    \item $\theta$ - kąt między chwytakiem a podłożem w radianach, liczony od pozycji chwytaka równolegle do podłoża
+    \item $R_{\text{kolizcja}}$ - kara za kolizje
     \item $w_t$ - kara za krok
-    \item $w_u$, $w_p$, $w_k$, $w_n$ - współczynniki określające znaczenie poszczególnych składników
+    \item $w_u$, $w_{uc}$, $w_p$, $w_k$ - współczynniki określające znaczenie poszczególnych składników
 \end{itemize}
 
 \begin{center}
@@ -145,16 +152,17 @@ Gdzie:
 Składnik & Proponowana wartość \\
 \midrule
 $w_u$ & 100\\
-$w_p$ & 1 \\
-$w_k$ & -50 \\
-$w_n$ & -50\\
-$w_t$ & -0.01\\
+$w_{uc}$ & 10\\
+$w_k$ & -75 \\
+$w_t$ & -0.05\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Nagroda za poprawne ustawienie jest największa, ponieważ stanowi główny cel zadania.
-Kara za kolizję i niedozwolony ruch ma ograniczać zachowania niebezpieczne.
+Nagroda za poprawne ustawienie i utrzymanie pozycji jest największa, ponieważ stanowi główny cel zadania.
+Nagoda za samo ustawienie istnieje, aby gdy agent przez eksploracje zanjdzie się w tym stanie przez chwilę, wiedział, że warto do niego wrócić.
+Kara za nieodpowiedni kąt wynika z tego, że bez niej podczas uczenia w celu minimalizacji ruchów agent ustawiał ramię nie ruszając chwytakiem, co było nie pożądanym zachowaniem.
+Kara za kolizję ma ograniczać zachowania niebezpieczne.
 Ważne jest, aby funkcja nagrody nie zachęcała agenta do osiągania krótkoterminowych korzyści kosztem całego zadania. 
 Przykładowo samo zbliżenie chwytaka do obiektu nie może być traktowane jako sukces.
 
@@ -170,10 +178,10 @@ Epizod zostaje zakończony w następujących sytuacjach:
 
 \subsection{Założenia i ograniczenia środowiska}
 
-Na potrzeby projektu przyjęto uproszczony model środowiska, który umożliwia przeprowadzenie treningu agenta w symulatorze MuJoCo.
+Na potrzeby projektu przyjęto uproszczony model środowiska, który umożliwia przeprowadzenie treningu agenta w silniku fizycznym MuJoCo.
 Najważniejsze założenia i uproszczenia:
 \begin{itemize}
-    \item Rrobot jest odwzorowany w MuJoCo jako układ sztywnych elementów połączonych przegubami obrotowymi i przesuwnymi.
+    \item Robot jest odwzorowany w MuJoCo jako układ sztywnych elementów połączonych przegubami obrotowymi i przesuwnymi.
     \item Serwomechanizmy są traktowane jako napędy realizujące zadane pozycje. Nie odwzorowuje się w pełni wszystkich zjawisk występujących w rzeczywistych serwach, takich jak luzy przekładni, opóźnienia komunikacji czy zmiany momentu w zależności od warunków pracy.
     \item Agent dostaje dokładne pozycje obiektów, gdzie w rzeczywistym robocie pozycje są wyznaczane z kamer
     \item Model symulacyjny nie odwzorowuje idealnie rzeczywistej konstrukcji. Mogą występować różnice w masie, bezwładności, tarciu, sztywności elementów
@@ -185,54 +193,190 @@ Przyjęte uproszczenia pozwalają jednak rozpocząć trening w kontrolowanym śr
 
 \subsection{Struktura repozytorium}
 
-Należy krótko opisać strukturę repozytorium i najważniejsze pliki projektu.
-
 \begin{verbatim}
 repozytorium/
+|-- model/
+|-- raport/
 |-- src/
-|-- experiments/
-|-- report/
-|-- results/
-`-- README.md
+|-- README.md
+|-- model_v01.zip
+`-- requirements.txt
 \end{verbatim}
+
+Folder model zawiera pliki modelu ramienia. Plik XML zawiera opis środowiska, połączeń części manipulatora, stawów i części sterujących oraz kostki, natomiast pliki STL opisują gemotrię częsci robota.
+Folder raport zawiera pliki LaTeX i PDF raportu.
+Src zawiera pliki źródłowe Python, requirements.txt zawiera wymagane biblioteki, model\_v01.zip to zapisany, wyuczony model.
+Plik train.py to skrypt odpowiadający za uczenia agneta, RobotEnv.py to środowisko symulacyjne a sim.py wizualizuje środowisko pozwlając zobaczyć nauczoną strategię agenta.
 
 \subsection{Środowisko}
 
-Należy opisać sposób implementacji środowiska, w szczególności funkcje inicjalizacji epizodu oraz wykonania kroku środowiska.
+Środowisko korzysta z silnika fizycznego MuJoCo i API Gymnasium zapewniające interfejs środowiska uczenia się z wzmocnieniem.
+Przy inicjalizacji wczytywany jest plik XML zawierający opis geometryczny środowiska, ustawiane są przestrzeń akcji i obserwacji.
+Przy kolejnym epizodzie, resecie środowiska, manipuklator jest ustawiany do pozycji początkowej i losowana jest pozycja kostki.
+Podczas wykonwyanie kroku, pobierane są wartości akcji wybrane przez agenta oraz wykonywane.
+Pobierane są obserwacje i liczona jest funkcja wzmocnienia.
+Jeśli przekroczono dopuszczalne wartości w obserwacji (osiągnięto niestabilność symulacji) albo osiągnięto sukces epizod się kończy.
 
 \subsection{Agent bazowy}
 
-Należy opisać agenta losowego, heurystycznego albo inny baseline wykorzystany do porównania z agentem uczącym się.
+Z racji rodzaju zadania zamiast porównywania do agenta bazowego do oceny zostanie użyty wykres płynności trajektorii manupulatora.
+
 
 \subsection{Agent uczący się}
 
-Należy opisać zastosowany algorytm RL lub DRL, jego parametry oraz sposób implementacji. W przypadku Q-tab należy opisać reprezentację tablicy wartości. W przypadku DRL należy opisać wejścia modelu, wyjścia modelu, architekturę oraz sposób uczenia.
+\subsubsection{Opis algorytmu}
+Do uczenia agenta sterującego manipulatorem zastosowano algorytm Soft Actor-Critic (SAC) \cite{haarnoja_zhou}. 
+Jest to algorytm głębokiego uczenia ze wzmocnieniem typu off-policy, należący do rodziny metod actor-critic i przeznaczony do problemów z ciągłą przestrzenią akcji.
+Cechą wyróżniającą SAC jest wykorzystanie ramy maksymalnej entropii. Agent maksymalizuje nie tylko oczekiwaną sumę nagród, ale także entropię polityk.
+
+$J(\pi)=\sum_{t=0}^{T}\mathbb{E}_{(s_t,a_t)~\rho_{\pi}} [r(s_t,a_t)+\alpha H(\pi(\cdot|s_t))]$
+
+gdzie:
+\begin{itemize}
+    \item $J(\pi)$ - funkcja celu,
+    \item $T$ - maksymalna liczba kroków w epizodu,
+    \item $\mathbb{E}_{(s_t,a_t)~\rho_{\pi}}$ - wartość oczekiwana,
+    \item $r(s_t,a_t)$ - wartość wzmocenienia w stanie $s_t$ po wykonaniu akcji $a_t$ w kroku $t$,
+    \item $\alpha$ - współczynnik temperatury, który określa wagę członu entropijnego względem nagrody,
+    \item $H(\pi(\cdot|s_t))$ - entropia polityki $\pi$ w stanie $s_t$.
+\end{itemize}
+
+Dzięki temu polityka pozostaje stochastyczna, a agent intensywniej eksploruje przestrzeń stanów, bo nie zbiega zbyt szybko do jednej strategii, 
+jest mniej podatny na utknięcie w minimach lokalnych, uczy się stabilniej i jest mniej wrażliwy na dobór hiperparametrów.
+
+W klasycznym uczeniu ze wzmocnieniem funkcja Q określa oczekiwaną sumę zdyskontowanych nagród. 
+W SAC, ze względu na człon entropijny, stosuje się miękką funkcję wartości akcji. 
+Spełnia ona miękkie równanie Bellmana:
+
+$Q(s_t, a_t) = r(s_t, a_t)+\gamma\cdot\mathbb{E}_{s_{t+1}~p}[V(s_{t+1})]$
+
+gdzie miękka funkcja wartości stanu V uwzględnia entropię polityki:
+
+$V(s)=\mathbb{E}_{a~\pi}[Q(s,a)-\alpha\cdot log\ \pi(a|s)]$
+
+Składnik $-\alpha\cdot log\ \pi(a|s)]$ est estymatą entropii polityki w stanie $s$.
+Stan o wyższej entropii ma więc wyższą wartość, co zachęca agenta do zachowania stochastycznej polityki.
+
+Dla pojedynczego przejścia (s, a, r, s', d) pobranego z bufora powtórek $D$ wartość docelowa krytyków wynosi:
+
+$y(r,s',d)=r+\gamma\cdot(1-d)\cdot(\min_{i=1,2}Q_{\theta_i}(s', \tilde{a}')-\alpha\cdot log\ \pi_\phi(\tilde{a}'|s'))$
+
+gdzie:
+\begin{itemize}
+    \item $\gamma$ - współczynnik dyskontowania,
+    \item $d\in \{0,1\}$ - znacznik zakończenia epizodu, dla stanu terminalnego $(1-d)=0$,
+    \item $\min_{i=1,2}Q_{\theta_i}$ - minimum z dwóch sieci docelowych krytyków,
+    \item $\tilde{a}'$ - akcja następnego stanu próbkowana z aktualnej polityk $\pi_\phi$ a nie pobrana z bufora,
+    \item $-\alpha\cdot log\ \pi_\phi(\tilde{a}'|s')$ - bonus entropijny.
+\end{itemize}
+
+W obliczaniu $y$ parametry sieci docelowych i aktora są traktowane jako stałe, czyli przez $y$ nie propaguje się gradient.
+
+Każdy z dwóch krytyków uczony jest niezależnie przez minimalizację średniokwadratowego błędu Bellmana:
+
+$J_Q(\theta_i) = \mathbb{E}_\{(s,a,r,s',d)~D\}[\frac{1}{2}\cdot(Q_{\theta_i}(s,a)-y(r,s',d))^2],\ i=1,2$
+
+Oba krytyki dążą do tej samej wartości docelowej $y$, ale mają różne inicjalizacje wag i dlatego różnie błądzą.
+Wzięcie minimum z ich sieci docelowych daje wspomnianą ostrożniejszą estymatę.
+W praktyce wartość oczekiwana zastępowana jest średnią z mini-partii o rozmiarze B, w projekcie B=64.
+W implementacji Stable-Baselines3 stratą optymalizowaną jest suma strat obu krytyków, minimalizowana wspólnie jednym optymalizatorem Adam:
+
+$J_Q = J_{Q(\theta_1)}+J_{Q(\theta_2)}$
+
+Ponieważ parametry $\theta_1$ i $\theta_2$ są rozłączne, jest to równoważne niezależnej minimalizacji obu strat.
+
+Po każdym kroku gradientowym sieci docelowe są aktualizowane metodą wykładniczej średniej ruchomej (uśrednianie Polyaka):
+
+$\bar{\theta}_i\leftarrow\tau\cdot\theta_i+(1-\tau)\cdot\bar{\theta}_i,\ i=1,2$
+
+Przy $\tau=0,005$ (wartość domyślna) sieci docelowe zmieniają się bardzo wolno.
+tabilizuje to uczenie, ponieważ wartość docelowa $y$ nie „ucieka” razem z aktualizowanymi krytykami.
+
+W zastosowanej implementacji współczynnik $\alpha$ jest dobierany automatycznie. 
+Algorytm dąży do utrzymania entropii polityki na zadanym poziomie docelowym (domyślnie równym -dim($A$), czyli minus liczba wymiarów przestrzeni akcji). 
+Eliminuje to jeden z najtrudniejszych do ręcznego ustawienia hiperparametrów.
+
+Doświadczenia (s, a, r, s', done) zapisywane są w buforze powtórek, z którego losowane są mini-partie do aktualizacji sieci. 
+Pozwala to wielokrotnie wykorzystywać te same dane, co zapewnia wysoką efektywność próbkowania. 
+Ma to znaczenie przy sterowaniu manipulatorem, gdzie symulacja bywa kosztowna obliczeniowo.
+
+\subsubsection{Architektura}
+SAC składa się z następujących sieci neuronowych:
+\begin{enumerate}
+    \item Aktor - sieć zwracająca parametry rozkładu normalnego (średnią i odchylenie standardowe) akcji. Akcja jest próbkowana techniką reparametryzacji, a następnie przepuszczana przez funkcję tanh, aby zmieścić się w dopuszczalnym zakresie.
+    \item Dwa krytyki - sieci szacujące wartość pary stan-akcja. Przy obliczaniu celu bierze się wartość minimalną z obu, co ogranicza przeszacowanie wartości Q 
+    \item Sieci docelowe - dla obu krytyków, aktualizowane wolno metodą uśredniania wykładniczego (Polyak averaging): $\theta' \leftarrow \tau\cdot\theta+(1-\tau)\cdot\theta'$
+\end{enumerate}
+
+\subsubsection{Implementacja}
+Algorytm zaimplementowano z użyciem gotowej klasy SAC z biblioteki Stable-Baselines3 \cite{raffin}, opartej na frameworku PyTorch.
+Uczenie prowadzono we własnym środowisku zgodnym z interfejsem Gymnasium.
+Agent korzysta z polityki MlpPolicy, czyli sieci w pełni połączonych (perceptronów wielowarstwowych) zarówno dla aktora, jak i krytyków.
+Wejściem sieci jest wektor obserwacji pozycji przegubów i ich prędkości oraz różnicę w położeniu między chwytakiem a kostką w każdej osi o wymiarze 30.
+A wyjściem wektor ciągłych sygnałów sterujących przegubami o wymiarze 5.
+Przebieg uczenia monitorowano za pomocą narzędzia TensorBoard.
+\begin{lstlisting}[caption={Konfiguracja modelu}]
+model = SAC(
+    "MlpPolicy",
+    env,
+    learning_rate=0.0005,
+    batch_size=64,
+    gamma=0.95,
+    verbose=1,
+    tensorboard_log="./logs/"
+)
+model.learn(total_timesteps=...)
+\end{lstlisting}
+Tabela \ref{tab:sac_param} zawiera zestawienie hiperparametrów. Parametry niewymienione jawnie przyjmują wartości domyślne biblioteki Stable-Baselines3.
+
+\begin{longtable}{| p{.17\textwidth} | p{.20\textwidth} | p{.63\textwidth} |} 
+\hline
+Parametr & Wartość & Opis \\ \hline
+policy & MlpPolicy & Sieci w pełni połączone dla aktora i krytyków \\ \hline
+learning\_rate & 0,0005 & Współczynnik uczenia optymalizatora Adam (domyślnie 0,0003) \\ \hline
+batch\_size & 64 & Liczba próbek z bufora w jednej aktualizacji (domyślnie 256) \\ \hline
+gamma & 0,95 & Współczynnik dyskontowania (domyślnie 0,99) \\ \hline
+buffer\_size & 1000000 & Pojemność bufora powtórek (domyślna) \\ \hline
+learning\_starts & 100 & Liczba kroków losowej eksploracji przed rozpoczęciem uczenia (domyślna) \\ \hline
+tau & 0,005 &Współczynnik miękkiej aktualizacji sieci docelowych (domyślny) \\ \hline
+train\_freq / gradient\_steps & 1 / 1 & Jedna aktualizacja gradientowa na każdy krok środowiska (domyślne) \\ \hline
+ent\_coef & auto & Automatyczne dostrajanie współczynnika temperatury $\alpha$ (domyślne) \\ \hline
+target\_entropy & auto (-dim $A$) & Docelowa entropia polityki (domyślna) \\ \hline
+architektura sieci & 2 warstwy po 256 neuronów & Domyślna dla SAC w SB3 \\ \hline
+\caption{Hiperparametry algorytmu SAC}
+\label{tab:sac_param}
+\end{longtable}
+
+\subsubsection{Uzasadnienie wyboru algorytmu}
+SAC wybrano, ponieważ sterowanie ramieniem wymaga ciągłych akcji, co wyklucza metody dyskretne.
+Spośród algorytmów dla przestrzeni ciągłych SAC cechuje się wysoką efektywnością próbkowania dzięki uczeniu off-policy oraz 
+większą stabilnością i odpornością na dobór hiperparametrów a automatyczna regulacja entropii upraszcza strojenie.
+W literaturze SAC jest często stosowany w zadaniach robotycznych, w tym w manipulacji.
 
 \section{Plan eksperymentów}
-
-Należy opisać eksperymenty zaplanowane w celu oceny działania agenta.
 
 \begin{center}
 \begin{tabular}{p{0.24\textwidth}p{0.30\textwidth}p{0.30\textwidth}}
 \toprule
 Eksperyment & Co jest zmieniane? & Co jest mierzone? \\
 \midrule
-E1 & Do uzupełnienia & Do uzupełnienia \\
-E2 & Do uzupełnienia & Do uzupełnienia \\
-E3 & Do uzupełnienia & Do uzupełnienia \\
+E1 & Funkcja nagrody & Jak wzmocnienie wpływa na wyuczoną strategię i osiągany suckes \\
+E2 & Gamma & Jak parametr dyskontowania wpływa na uczenia agenta \\
+E3 & Plansza & Czy agenet jest w stanie nauczyć się równie skutecznie w trudniejszym środowisku \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-W tej sekcji należy wskazać:
-\begin{itemize}
-    \item liczbę epizodów uczenia,
-    \item liczbę powtórzeń eksperymentu albo uzasadnienie braku powtórzeń,
-    \item parametry uczenia,
-    \item metryki oceny,
-    \item warianty środowiska, map lub funkcji nagrody,
-    \item sposób porównania z agentem bazowym.
-\end{itemize}
+Każdy ekpseryment będzie trwał 1 000 000 kroków środowiska i będzie powtarzany 2 razy, ilość wynika z długiego czasu trwania uczenia.
+Parametry ustawiane są tak jak opisano w tabeli \ref{tab:sac_param}, chyba że wskazano inaczej.
+Podstawową miarą oceny będzie stosunek epizodów zakończyonych sukcesem liczony z ostatnich 100 epizodów.
+Kolejną miarą będzie wykres płynności trajektorii manupulatora.
+
+W pierwszym eksperymencie będzie zmieniania część funkcji nagordy odpowiedzialna za odległość euklidesową chwytaka od kostki.
+W pierwszej wersji agent będzie dostawał liniową karę za odległość: $-\text{odległość}$.
+W drugiej wersji agent będzie dostawał nagrodę w postaci $e^{-0.5\text{odległość}}$, przez to nagroda $\in(0,1]$.
+Przy domyślnych parametrach doszło do "reward hacking", więc konieczne było zwiększenie eksploracji agenta przez ustawnienie współczynniku entropii ent\_coef = 0.01.
+W trzeciej wersji agent dostawał karę w postaci $-(\text{odległość})^2$.
 
 \section{Wyniki}
 
@@ -308,6 +452,10 @@ W tej sekcji należy wskazać wykorzystane źródła: książki, artykuły nauko
 \begin{thebibliography}{9}
 \bibitem{sutton_barto}
 R. S. Sutton, A. G. Barto, \textit{Reinforcement Learning: An Introduction}, 2nd ed., MIT Press, 2018.
+\bibitem{haarnoja_zhou}
+T. Haarnoja, A. Zhou, P. Abbeel, S. Levine, \textit{Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor}, Pmlr, 2018
+\bibitem{raffin}
+A. Raffin, A. Hill, A. Gleave, A. Kanervisto, M. Ernestus, N. Dormann, \textit{Stable-baselines3: Reliable reinforcement learning implementations}, Journal of machine learning research, 22(268), 1-8, 2021
 \end{thebibliography}
 
 \end{document}

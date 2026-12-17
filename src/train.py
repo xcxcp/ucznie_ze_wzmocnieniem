@@ -60,14 +60,13 @@ model = SAC(
     "MlpPolicy",
     env,
     learning_rate=0.0005,
-    n_steps=2048,
     batch_size=64,
     gamma=0.95,
     verbose=1,
     tensorboard_log="./logs/"
 )
 try:
-    model.learn(total_timesteps=1_600_000, callback=callback)
+    model.learn(total_timesteps=1_000_000, callback=callback)
 except KeyboardInterrupt:
     print("Learning stopped manually, saving model")
 finally:
