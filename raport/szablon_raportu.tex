@@ -56,7 +56,7 @@ Ręczne opracowanie reguł sterowania dla wszystkich możliwych sytuacji może b
 
 Agentem jest algorytm uczenia się ze wzmocnieniem odpowiedzialny za sterowanie ramieniem robota. 
 Jego zadaniem jest wybieranie kolejnych ruchów prowadzących do znalezienia się chywtaka nad obiektem.
-Środowiskiem jest model robota oraz otoczenia przygotowany w symulatorze MuJoCo. Obejmuje ono:
+Środowiskiem jest model robota oraz otoczenie przygotowane w symulatorze MuJoCo. Obejmuje ono:
 \begin{itemize}
     \item obrotową podstawę robota,
     \item człony ramienia i jego przeguby,
@@ -166,14 +166,14 @@ Kara za kolizję ma ograniczać zachowania niebezpieczne.
 Ważne jest, aby funkcja nagrody nie zachęcała agenta do osiągania krótkoterminowych korzyści kosztem całego zadania. 
 Przykładowo samo zbliżenie chwytaka do obiektu nie może być traktowane jako sukces.
 
-
 \subsection{Warunki zakończenia epizodu}
 
 Epizod oznacza pojedynczą próbę wykonania zadania. Rozpoczyna się od ustawienia robota i obiektu w określonych pozycjach początkowych, a kończy po wystąpieniu jednego z określonych zdarzeń.
 Epizod zostaje zakończony w następujących sytuacjach:
 \begin{itemize}
-    \item Sukces: agent poprawnie umieścił chwytak nad obiektem
-    \item Przekroczenie limitu kroków: agent nie wykonał zadania w określonej liczbie kroków.
+    \item Sukces: agent poprawnie umieścił chwytak nad obiektem,
+    \item Przekroczenie limitu kroków: agent nie wykonał zadania w określonej liczbie kroków,
+    \item Osiągnięcie niestabilności symulacji: akcje agenta doprowadziły do niestabilności symulacji, więc konieczny jest reset środowiska.
 \end{itemize}
 
 \subsection{Założenia i ograniczenia środowiska}
@@ -181,10 +181,10 @@ Epizod zostaje zakończony w następujących sytuacjach:
 Na potrzeby projektu przyjęto uproszczony model środowiska, który umożliwia przeprowadzenie treningu agenta w silniku fizycznym MuJoCo.
 Najważniejsze założenia i uproszczenia:
 \begin{itemize}
-    \item Robot jest odwzorowany w MuJoCo jako układ sztywnych elementów połączonych przegubami obrotowymi i przesuwnymi.
-    \item Serwomechanizmy są traktowane jako napędy realizujące zadane pozycje. Nie odwzorowuje się w pełni wszystkich zjawisk występujących w rzeczywistych serwach, takich jak luzy przekładni, opóźnienia komunikacji czy zmiany momentu w zależności od warunków pracy.
-    \item Agent dostaje dokładne pozycje obiektów, gdzie w rzeczywistym robocie pozycje są wyznaczane z kamer
-    \item Model symulacyjny nie odwzorowuje idealnie rzeczywistej konstrukcji. Mogą występować różnice w masie, bezwładności, tarciu, sztywności elementów
+    \item Robot jest odwzorowany w MuJoCo jako układ sztywnych elementów połączonych przegubami obrotowymi i przesuwnymi,
+    \item serwomechanizmy są traktowane jako napędy realizujące zadane pozycje. Nie odwzorowuje się w pełni wszystkich zjawisk występujących w rzeczywistych serwach, takich jak luzy przekładni, opóźnienia komunikacji czy zmiany momentu w zależności od warunków pracy,
+    \item agent dostaje dokładne pozycje obiektów, gdzie w rzeczywistym robocie pozycje są wyznaczane z kamer,
+    \item model symulacyjny nie odwzorowuje idealnie rzeczywistej konstrukcji. Mogą występować różnice w masie, bezwładności, tarciu, sztywności elementów.
 \end{itemize}
 
 Przyjęte uproszczenia pozwalają jednak rozpocząć trening w kontrolowanym środowisku, stopniowo zwiększać jego złożoność i przygotować algorytm do późniejszego wykorzystania w rzeczywistym systemie sortowania.
@@ -215,7 +215,7 @@ Przy inicjalizacji wczytywany jest plik XML zawierający opis geometryczny środ
 Przy kolejnym epizodzie, resecie środowiska, manipuklator jest ustawiany do pozycji początkowej i losowana jest pozycja kostki.
 Podczas wykonwyanie kroku, pobierane są wartości akcji wybrane przez agenta oraz wykonywane.
 Pobierane są obserwacje i liczona jest funkcja wzmocnienia.
-Jeśli przekroczono dopuszczalne wartości w obserwacji (osiągnięto niestabilność symulacji) albo osiągnięto sukces epizod się kończy.
+Jeśli przekroczono dopuszczalne wartości w obserwacji (osiągnięto niestabilność symulacji), przekroczono liczbę kroków albo osiągnięto sukces epizod się kończy.
 
 \subsection{Agent bazowy}
 
@@ -305,7 +305,7 @@ SAC składa się z następujących sieci neuronowych:
 \begin{enumerate}
     \item Aktor - sieć zwracająca parametry rozkładu normalnego (średnią i odchylenie standardowe) akcji. Akcja jest próbkowana techniką reparametryzacji, a następnie przepuszczana przez funkcję tanh, aby zmieścić się w dopuszczalnym zakresie.
     \item Dwa krytyki - sieci szacujące wartość pary stan-akcja. Przy obliczaniu celu bierze się wartość minimalną z obu, co ogranicza przeszacowanie wartości Q 
-    \item Sieci docelowe - dla obu krytyków, aktualizowane wolno metodą uśredniania wykładniczego (Polyak averaging): $\theta' \leftarrow \tau\cdot\theta+(1-\tau)\cdot\theta'$
+    \item Sieci docelowe - dla obu krytyków, aktualizowane wolno metodą uśredniania wykładniczego (Polyak averaging)
 \end{enumerate}
 
 \subsubsection{Implementacja}
@@ -325,7 +325,7 @@ model = SAC(
     verbose=1,
     tensorboard_log="./logs/"
 )
-model.learn(total_timesteps=...)
+model.learn(total_timesteps=1_000_000)
 \end{lstlisting}
 Tabela \ref{tab:sac_param} zawiera zestawienie hiperparametrów. Parametry niewymienione jawnie przyjmują wartości domyślne biblioteki Stable-Baselines3.
 
@@ -377,6 +377,12 @@ W pierwszej wersji agent będzie dostawał liniową karę za odległość: $-\te
 W drugiej wersji agent będzie dostawał nagrodę w postaci $e^{-0.5\text{odległość}}$, przez to nagroda $\in(0,1]$.
 Przy domyślnych parametrach doszło do "reward hacking", więc konieczne było zwiększenie eksploracji agenta przez ustawnienie współczynniku entropii ent\_coef = 0.01.
 W trzeciej wersji agent dostawał karę w postaci $-(\text{odległość})^2$.
+
+W drugim eksperymecnie dla najlepszej konfiguracji z pierwszego eksperymentu sprawdzany będzie wpływ parametru gamma.
+Sprawdzane będą 3 wartości tego parametru: 0.9, 0.95 i 0.99.
+
+W trzecim eksperymecnie dla najlepszej konfiguracji z drugiego eksperymenty będą porównywane 2 wersje środowiska:
+z płaskim poodłożem i z nierównym podłożem.
 
 \section{Wyniki}
 
